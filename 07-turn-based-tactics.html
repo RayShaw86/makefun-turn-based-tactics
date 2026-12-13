@@ -1,4 +1,46 @@
-<!doctype html><meta charset=utf-8><title>Turn-Based Tactics</title><style>body{font-family:sans-serif;text-align:center}#g{display:grid;grid-template-columns:repeat(6,56px);gap:4px;justify-content:center}button.cell{height:56px;font-size:24px}</style><h1>Turn-Based Tactics</h1><p>Blue knight vs red goblin. Click adjacent cell to move; move onto enemy to attack. Enemy moves after you.</p><div id=g></div><p id=m>Your turn. HP you 10 / enemy 6</p><script>
-let px=0,py=5,ex=5,ey=0,php=10,ehp=6;function render(){g.innerHTML="";for(let y=0;y<6;y++)for(let x=0;x<6;x++){let b=document.createElement("button");b.className="cell";b.textContent=(x==px&&y==py)?"♞":(x==ex&&y==ey)?"👺":"·";b.onclick=()=>move(x,y);g.appendChild(b)}m.textContent=`HP you ${php} / enemy ${ehp}`+(ehp<=0?" — Victory!":php<=0?" — Defeat":" — Your turn")}
-function move(x,y){if(ehp<=0||php<=0)return;if(Math.abs(x-px)+Math.abs(y-py)!=1)return;if(x==ex&&y==ey){ehp-=2}else{px=x;py=y}if(ehp>0){if(Math.abs(ex-px)+Math.abs(ey-py)==1)php-=1;else{ex+=Math.sign(px-ex)||0;if(Math.abs(ex-px)+Math.abs(ey-py)>1)ey+=Math.sign(py-ey)}}render()}render();
-</script>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turn-Based Tactics</title>
+<style>body{margin:0;font-family:system-ui;background:#1b263b;color:#fff;text-align:center}
+#board{display:grid;grid-template-columns:repeat(6,56px);gap:4px;justify-content:center;margin:16px}
+.cell{width:56px;height:56px;background:#415a77;border-radius:8px;font-size:34px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cell.move{background:#778da9;outline:3px solid #ffd60a}
+button{font-size:18px;padding:10px 24px;border:0;border-radius:20px;background:#ffd60a;cursor:pointer}</style></head>
+<body>
+<h2>Knight vs Goblins</h2>
+<p id="hud">Your turn.</p>
+<div id="board"></div>
+<button onclick="location.reload()">Restart</button>
+<script>
+const N=6;
+let knight={x:0,y:5,hp:10};
+let goblins=[{x:5,y:0,hp:3},{x:3,y:1,hp:3},{x:5,y:3,hp:3}];
+let over=false;
+const board=document.getElementById("board"),hud=document.getElementById("hud");
+function dist(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
+function render(){board.innerHTML="";
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+const c=document.createElement("div");c.className="cell";
+const g=goblins.find(g=>g.x===x&&g.y===y);
+if(knight.x===x&&knight.y===y)c.textContent="♞";
+else if(g)c.textContent="👺";
+if(!over&&dist(knight,{x,y})===1)c.classList.add("move");
+c.onclick=()=>playerMove(x,y);board.appendChild(c);}
+if(!over)hud.textContent=`Knight HP ${knight.hp} · Goblins left ${goblins.length}. Your turn.`;}
+function playerMove(x,y){
+if(over||dist(knight,{x,y})!==1)return;
+const g=goblins.find(g=>g.x===x&&g.y===y);
+if(g){g.hp-=2;if(g.hp<=0)goblins=goblins.filter(o=>o!==g);}
+else{knight.x=x;knight.y=y;}
+if(!goblins.length){over=true;hud.textContent="Victory! All goblins defeated.";render();return;}
+enemyTurn();render();}
+function enemyTurn(){
+for(const g of goblins){
+if(dist(g,knight)===1){knight.hp-=1;continue;}
+const dx=Math.sign(knight.x-g.x),dy=Math.sign(knight.y-g.y),nx=g.x+dx;
+if(!goblins.some(o=>o!==g&&o.x===nx&&o.y===g.y)&&!(knight.x===nx&&knight.y===g.y))g.x=nx;
+else if(!goblins.some(o=>o!==g&&o.x===g.x&&o.y===g.y+dy))g.y+=dy;}
+if(knight.hp<=0){over=true;hud.textContent="Defeat. The goblins win this time.";}}
+render();
+</script></body></html>
